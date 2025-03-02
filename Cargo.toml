@@ -4,5 +4,5 @@ version = "0.1.0"
 edition = "2021"
 
 [dependencies]
-blimp_comm = { path = "deps/blimp_comm" }
+blimp_comm = { git = "https://github.com/Space-Coffee/blimp_comm.git", branch = "develop" }
 tokio = { version = "1.42.0", features = ["full"] }
