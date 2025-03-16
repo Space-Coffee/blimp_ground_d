@@ -9,18 +9,20 @@ async fn main() {
         std::net::IpAddr::V4(core::net::Ipv4Addr::new(127, 0, 0, 1)),
         9898,
     ))];
-    let (chans_instances, managed_egress_chan, mut managed_ingress_chan) =
+    let (comm_state, managed_egress_chan, mut managed_ingress_chan) =
         blimp_comm::start_communication(channels).await;
 
-    let egress_chan = chans_instances.read().await[0]
-        .lock()
-        .await
-        .egress_chan
-        .clone();
+    //let egress_chan = comm_state.read().await.channels_instances[0]
+    //    .lock()
+    //    .await
+    //    .egress_chan
+    //    .clone();
+    comm_state.write().await.current_channel = Some(0); //For debug
+
     tokio::spawn(async move {
         loop {
             println!("[blimp_ground_d] Sending msg to channel...");
-            if let Ok(recv_count) = egress_chan.send(blimp_comm::ChannelMsg::Heartbeat) {
+            if let Ok(recv_count) = managed_egress_chan.send(blimp_comm::ChannelMsg::Heartbeat) {
                 println!("[blimp_ground_d] Send to {} receivers", recv_count);
             }
 
