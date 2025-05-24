@@ -59,7 +59,6 @@ version = "0.1.0"
 dependencies = [
  "blimp_onboard_software",
  "postcard",
- "serde",
  "tokio",
 ]
 

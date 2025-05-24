@@ -10,7 +10,7 @@ use blimp_onboard_software::obsw_algo::{MessageB2G, MessageG2B};
 async fn main() {
     println!("[blimp_ground_d] Hello, world!");
 
-    let comm_client = TcpStream::connect(" localhost:9898")
+    let comm_client = TcpStream::connect("localhost:9898")
         .await
         .expect("Failed to connect");
 
