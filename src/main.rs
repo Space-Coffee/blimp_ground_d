@@ -37,9 +37,9 @@ async fn main() {
             if let Ok(recv_len) = comm_client_rx.read(&mut frag_buf).await {
                 rx_buf.extend_from_slice(&frag_buf[0..recv_len])
             }
-            if rx_buf.len() > 4 {
+            if rx_buf.len() >= 4 {
                 let msg_len = u32::from_le_bytes([rx_buf[0], rx_buf[1], rx_buf[2], rx_buf[3]]);
-                if rx_buf.len() as u32 > 4 + msg_len {
+                if rx_buf.len() as u32 >= 4 + msg_len {
                     let msg =
                         postcard::from_bytes::<MessageB2G>(&rx_buf[4..((4 + msg_len) as usize)])
                             .expect("Failed to deserialize incoming message");
