@@ -75,7 +75,7 @@ pub fn handle_ground_ws_connection(
                 let ws_msg = stream_pair
                     .recv::<MessageV2G>()
                     .await
-                    .expect("Couldnt't receive message from WS client");
+                    .expect("Couldn't receive message from WS client");
 
                 match ws_msg {
                     MessageV2G::DeclareInterest(interest) => {

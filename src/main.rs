@@ -113,7 +113,7 @@ async fn main() {
                 if let Ok(recv_len) = comm_client_rx.read(&mut frag_buf).await {
                     rx_buf.extend_from_slice(&frag_buf[0..recv_len])
                 }
-                if rx_buf.len() >= 4 {
+                while rx_buf.len() >= 4 {
                     let msg_len = u32::from_le_bytes([rx_buf[0], rx_buf[1], rx_buf[2], rx_buf[3]]);
                     if rx_buf.len() as u32 >= 4 + msg_len {
                         let msg = postcard::from_bytes::<MessageB2G>(
@@ -127,6 +127,8 @@ async fn main() {
 
                         println!("[blimp_ground_d] Received message: {:?}", msg);
                         handle_incoming_msg(&msg, &ground_channels).await;
+                    } else {
+                        break;
                     }
                 }
             }
