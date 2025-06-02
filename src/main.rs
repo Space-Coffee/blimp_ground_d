@@ -1,10 +1,34 @@
+mod websocket;
+
 use postcard;
 use tokio;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpStream;
+use tokio::sync::{broadcast, mpsc};
 
 // use blimp_comm;
-use blimp_onboard_software::obsw_algo::{MessageB2G, MessageG2B};
+use crate::websocket::handle_ground_ws_connection;
+use blimp_ground_ws_interface::BlimpGroundWebsocketServer;
+use blimp_onboard_software::obsw_algo::{MessageB2G, MessageG2B, SensorType};
+
+pub struct GroundChannels {
+    pub msg_egress_tx: mpsc::Sender<MessageG2B>,
+    // The following are supposed to only be subscribed to by the WS-related code
+    pub motors_rx: broadcast::Sender<(u8, i32)>,
+    pub servos_rx: broadcast::Sender<(u8, i16)>,
+    pub sensors_rx: broadcast::Sender<(SensorType, f64)>,
+}
+
+impl Clone for GroundChannels {
+    fn clone(&self) -> Self {
+        GroundChannels {
+            msg_egress_tx: self.msg_egress_tx.clone(),
+            motors_rx: self.motors_rx.clone(),
+            servos_rx: self.servos_rx.clone(),
+            sensors_rx: self.sensors_rx.clone(),
+        }
+    }
+}
 
 #[tokio::main]
 async fn main() {
@@ -15,6 +39,13 @@ async fn main() {
         .expect("Failed to connect");
 
     let (mut comm_client_rx, mut comm_client_tx) = comm_client.into_split();
+
+    let ground_channels = GroundChannels {
+        msg_egress_tx: mpsc::channel(128).0,
+        motors_rx: broadcast::channel(128).0,
+        servos_rx: broadcast::channel(128).0,
+        sensors_rx: broadcast::channel(128).0,
+    };
 
     tokio::spawn(async move {
         loop {
@@ -48,6 +79,15 @@ async fn main() {
                 }
             }
         }
+    });
+
+    tokio::spawn(async move {
+        let mut ws_server = BlimpGroundWebsocketServer::new("127.0.0.1:8765");
+        ws_server.bind().await.expect("Failed to bind WS server");
+        ws_server
+            .run(handle_ground_ws_connection(ground_channels))
+            .await
+            .expect("Error during running WS server");
     });
 
     tokio::signal::ctrl_c().await.unwrap();
