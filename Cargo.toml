@@ -4,5 +4,7 @@ version = "0.1.0"
 edition = "2021"
 
 [dependencies]
-blimp_comm = { git = "https://github.com/Space-Coffee/blimp_comm.git", branch = "develop" }
+postcard = { version = "1.1.1", features = ["default", "use-std"] }
+# blimp_comm = { git = "https://github.com/Space-Coffee/blimp_comm.git", branch = "develop" }
+blimp_onboard_software = { git = "https://github.com/Space-Coffee/blimp_onboard_software.git", branch = "develop" }
 tokio = { version = "1.42.0", features = ["full"] }

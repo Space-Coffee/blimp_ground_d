@@ -1,39 +1,51 @@
+use postcard;
 use tokio;
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
+use tokio::net::TcpStream;
 
-use blimp_comm;
+// use blimp_comm;
+use blimp_onboard_software::obsw_algo::{MessageB2G, MessageG2B};
 
 #[tokio::main]
 async fn main() {
     println!("[blimp_ground_d] Hello, world!");
-    let channels = vec![blimp_comm::CommChannel::Client(core::net::SocketAddr::new(
-        std::net::IpAddr::V4(core::net::Ipv4Addr::new(127, 0, 0, 1)),
-        9898,
-    ))];
-    let (comm_state, managed_egress_chan, mut managed_ingress_chan) =
-        blimp_comm::start_communication(channels).await;
 
-    //let egress_chan = comm_state.read().await.channels_instances[0]
-    //    .lock()
-    //    .await
-    //    .egress_chan
-    //    .clone();
-    comm_state.write().await.current_channel = Some(0); //For debug
+    let comm_client = TcpStream::connect("localhost:9898")
+        .await
+        .expect("Failed to connect");
+
+    let (mut comm_client_rx, mut comm_client_tx) = comm_client.into_split();
 
     tokio::spawn(async move {
         loop {
             println!("[blimp_ground_d] Sending msg to channel...");
-            if let Ok(recv_count) = managed_egress_chan.send(blimp_comm::ChannelMsg::Heartbeat) {
-                println!("[blimp_ground_d] Send to {} receivers", recv_count);
-            }
+            let msg_ser = postcard::to_stdvec::<MessageG2B>(&MessageG2B::Ping(0)).unwrap();
+            comm_client_tx
+                .write_all(&(msg_ser.len() as u32).to_le_bytes())
+                .await
+                .unwrap();
+            comm_client_tx.write_all(&msg_ser).await.unwrap();
 
             tokio::time::sleep(std::time::Duration::from_millis(1000)).await;
         }
     });
 
     tokio::spawn(async move {
+        let mut rx_buf = Vec::<u8>::new();
         loop {
-            if let Ok(msg) = managed_ingress_chan.recv().await {
-                println!("[blimp_ground_d] Received message: {:?}", msg);
+            let mut frag_buf: [u8; 256] = [0; 256];
+            if let Ok(recv_len) = comm_client_rx.read(&mut frag_buf).await {
+                rx_buf.extend_from_slice(&frag_buf[0..recv_len])
+            }
+            if rx_buf.len() >= 4 {
+                let msg_len = u32::from_le_bytes([rx_buf[0], rx_buf[1], rx_buf[2], rx_buf[3]]);
+                if rx_buf.len() as u32 >= 4 + msg_len {
+                    let msg =
+                        postcard::from_bytes::<MessageB2G>(&rx_buf[4..((4 + msg_len) as usize)])
+                            .expect("Failed to deserialize incoming message");
+
+                    println!("[blimp_ground_d] Received message: {:?}", msg);
+                }
             }
         }
     });
