@@ -81,20 +81,10 @@ pub fn handle_ground_ws_connection(
                     MessageV2G::DeclareInterest(interest) => {
                         *(curr_interest.lock().await) = interest;
                     }
-                    MessageV2G::Controls(blimp_ground_ws_interface::Controls {
-                        throttle,
-                        elevation,
-                        yaw,
-                    }) => {
+                    MessageV2G::Controls(ctrls) => {
                         ground_channels
                             .msg_egress_tx
-                            .send(MessageG2B::Control(
-                                blimp_onboard_software::obsw_algo::Controls {
-                                    throttle,
-                                    elevation,
-                                    yaw,
-                                },
-                            ))
+                            .send(MessageG2B::Control(ctrls))
                             .await
                             .unwrap();
                     }
