@@ -9,14 +9,15 @@ use tokio::sync::{broadcast, mpsc};
 // use blimp_comm;
 use crate::websocket::handle_ground_ws_connection;
 use blimp_ground_ws_interface::BlimpGroundWebsocketServer;
-use blimp_onboard_software::obsw_algo::{MessageB2G, MessageG2B, SensorType};
+use blimp_onboard_software::obsw_algo::{BlimpState, MessageB2G, MessageG2B, SensorType};
 
 pub struct GroundChannels {
     pub msg_egress_tx: mpsc::Sender<MessageG2B>,
     // The following are supposed to only be subscribed to by the WS-related code
-    pub motors_rx: broadcast::Sender<(u8, i32)>,
-    pub servos_rx: broadcast::Sender<(u8, i16)>,
+    pub motors_rx: broadcast::Sender<(u8, f32)>,
+    pub servos_rx: broadcast::Sender<(u8, f32)>,
     pub sensors_rx: broadcast::Sender<(SensorType, f64)>,
+    pub state_rx: broadcast::Sender<BlimpState>,
 }
 
 impl Clone for GroundChannels {
@@ -26,6 +27,7 @@ impl Clone for GroundChannels {
             motors_rx: self.motors_rx.clone(),
             servos_rx: self.servos_rx.clone(),
             sensors_rx: self.sensors_rx.clone(),
+            state_rx: self.state_rx.clone(),
         }
     }
 }
@@ -59,6 +61,9 @@ async fn handle_incoming_msg(msg: &MessageB2G, ground_channels: &GroundChannels)
             }
             _ => {}
         },
+        MessageB2G::BlimpState(state) => {
+            let _ = ground_channels.state_rx.send(state.clone());
+        }
     }
 }
 
@@ -72,25 +77,25 @@ async fn main() {
 
     let (mut comm_client_rx, mut comm_client_tx) = comm_client.into_split();
 
-    let (ground_channels, mut msg_egress_rx, motors_rx, servos_rx, sensors_rx) = {
+    let (ground_channels, mut msg_egress_rx) = {
         let (msg_egress_tx, msg_egress_rx) = mpsc::channel(128);
         let (motors_rx, _) = broadcast::channel(128);
         let (servos_rx, _) = broadcast::channel(128);
         let (sensors_rx, _) = broadcast::channel(128);
+        let (state_rx, _) = broadcast::channel(128);
         (
             GroundChannels {
                 msg_egress_tx,
                 motors_rx: motors_rx.clone(),
                 servos_rx: servos_rx.clone(),
                 sensors_rx: sensors_rx.clone(),
+                state_rx: state_rx.clone(),
             },
             msg_egress_rx,
-            motors_rx,
-            servos_rx,
-            sensors_rx,
         )
     };
 
+    // Communication egress
     tokio::spawn(async move {
         loop {
             let msg = msg_egress_rx.recv().await.unwrap();
@@ -104,6 +109,7 @@ async fn main() {
         }
     });
 
+    // Ingress
     {
         let ground_channels = ground_channels.clone();
         tokio::spawn(async move {

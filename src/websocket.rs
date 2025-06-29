@@ -30,6 +30,7 @@ pub fn handle_ground_ws_connection(
                 let mut motors_rx = ground_channels.motors_rx.subscribe();
                 let mut servos_rx = ground_channels.servos_rx.subscribe();
                 let mut sensors_rx = ground_channels.sensors_rx.subscribe();
+                let mut state_rx = ground_channels.state_rx.subscribe();
                 tokio::spawn(async move {
                     loop {
                         tokio::select! {
@@ -66,6 +67,15 @@ pub fn handle_ground_ws_connection(
                                         .unwrap();
                                 }
                             }
+                            state_update = state_rx.recv() => {
+                                if curr_interest.lock().await.state {
+                                    let state_update = state_update.unwrap();
+                                    stream_pair.send(
+                                        MessageG2V::State(state_update))
+                                        .await
+                                        .unwrap()
+                                }
+                            }
                         };
                     }
                 });
@@ -81,20 +91,10 @@ pub fn handle_ground_ws_connection(
                     MessageV2G::DeclareInterest(interest) => {
                         *(curr_interest.lock().await) = interest;
                     }
-                    MessageV2G::Controls(blimp_ground_ws_interface::Controls {
-                        throttle,
-                        elevation,
-                        yaw,
-                    }) => {
+                    MessageV2G::Controls(ctrls) => {
                         ground_channels
                             .msg_egress_tx
-                            .send(MessageG2B::Control(
-                                blimp_onboard_software::obsw_algo::Controls {
-                                    throttle,
-                                    elevation,
-                                    yaw,
-                                },
-                            ))
+                            .send(MessageG2B::Control(ctrls))
                             .await
                             .unwrap();
                     }
