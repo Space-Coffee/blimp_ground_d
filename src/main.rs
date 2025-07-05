@@ -116,8 +116,15 @@ async fn main() {
             let mut rx_buf = Vec::<u8>::new();
             loop {
                 let mut frag_buf: [u8; 256] = [0; 256];
-                if let Ok(recv_len) = comm_client_rx.read(&mut frag_buf).await {
-                    rx_buf.extend_from_slice(&frag_buf[0..recv_len])
+                match comm_client_rx.read(&mut frag_buf).await {
+                    Ok(recv_len) => rx_buf.extend_from_slice(&frag_buf[0..recv_len]),
+                    Err(err) => {
+                        println!(
+                            "Error occurred during reading from communication connection: {}",
+                            err
+                        );
+                        break;
+                    }
                 }
                 while rx_buf.len() >= 4 {
                     let msg_len = u32::from_le_bytes([rx_buf[0], rx_buf[1], rx_buf[2], rx_buf[3]]);
