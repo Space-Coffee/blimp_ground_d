@@ -117,10 +117,17 @@ async fn main() {
             loop {
                 let mut frag_buf: [u8; 256] = [0; 256];
                 match comm_client_rx.read(&mut frag_buf).await {
-                    Ok(recv_len) => rx_buf.extend_from_slice(&frag_buf[0..recv_len]),
+                    Ok(recv_len) => {
+                        if recv_len == 0 {
+                            println!("[ingress] Communication connection closed!");
+                            break;
+                        } else {
+                            rx_buf.extend_from_slice(&frag_buf[0..recv_len]);
+                        }
+                    }
                     Err(err) => {
                         println!(
-                            "Error occurred during reading from communication connection: {}",
+                            "[ingress] Error occurred during reading from communication connection: {}",
                             err
                         );
                         break;
