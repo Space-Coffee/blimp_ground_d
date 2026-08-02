@@ -6,7 +6,8 @@ edition = "2021"
 [dependencies]
 postcard = { version = "1.1.1", features = ["default", "use-std"] }
 # blimp_comm = { git = "https://github.com/Space-Coffee/blimp_comm.git", branch = "develop" }
+blimp_comm_mk2 = { git = "https://github.com/Space-Coffee/blimp_comm_mk2", branch = "master" }
 blimp_onboard_software = { git = "https://github.com/Space-Coffee/blimp_onboard_software.git", branch = "develop" }
 blimp_ground_ws_interface = { git = "https://github.com/Space-Coffee/blimp_ground_ws_interface.git", branch = "develop" }
-tokio = { version = "1.42.0", features = ["full"] }
-serde_json = "1.0.140"
+tokio = { version = "1.53.0", features = ["full"] }
+serde_json = "1.0.151"

@@ -94,10 +94,10 @@ pub fn handle_ground_ws_connection(
                     MessageV2G::Controls(ctrls) => {
                         ground_channels
                             .msg_egress_tx
-                            .send(MessageG2B::Control(ctrls))
-                            .await
+                            .send(postcard::to_stdvec(&MessageG2B::Control(ctrls)).unwrap())
                             .unwrap();
                     }
+                    MessageV2G::CycleCamera => {}
                 }
             }
         })
