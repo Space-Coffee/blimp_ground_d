@@ -1,3 +1,4 @@
+mod config_file;
 mod websocket;
 
 use postcard;
@@ -68,16 +69,27 @@ async fn handle_incoming_msg(msg: &MessageB2G, ground_channels: &GroundChannels)
 async fn main() {
     println!("[blimp_ground_d] Hello, world!");
 
+    let config = config_file::read_config()
+        .await
+        .expect("Couldn't read config!");
+
     let (conn_man_tx, conn_man_rx) = tokio::sync::oneshot::channel();
     let rt = tokio::runtime::Handle::current();
     std::thread::spawn(move || {
         let local = tokio::task::LocalSet::new();
         rt.block_on(
             local.run_until(blimp_comm_mk2::GroundConnectionManager::new(
-                vec![std::net::SocketAddr::from((
-                    std::net::IpAddr::V6(std::net::Ipv6Addr::LOCALHOST),
-                    9191,
-                ))],
+                config
+                    .remote_endpoints
+                    .iter()
+                    .map(|endpoint| {
+                        std::net::SocketAddr::from((
+                            <std::net::IpAddr as std::str::FromStr>::from_str(&endpoint.addr)
+                                .expect("Incorrect IP address"),
+                            endpoint.port,
+                        ))
+                    })
+                    .collect(),
                 conn_man_tx,
             )),
         );

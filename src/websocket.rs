@@ -9,7 +9,7 @@ use crate::GroundChannels;
 use blimp_ground_ws_interface::{
     BlimpGroundWebsocketStreamPair, MessageG2V, MessageV2G, VizInterest,
 };
-use blimp_onboard_software::obsw_algo::{MessageB2G, MessageG2B, SensorType};
+use blimp_onboard_software::obsw_algo::{MessageG2B, SensorType};
 
 pub fn handle_ground_ws_connection(
     ground_channels: GroundChannels,

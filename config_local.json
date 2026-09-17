@@ -1,0 +1,8 @@
+{
+  "remote_endpoints": [
+    {
+      "addr": "::1",
+      "port": 9191
+    }
+  ]
+}
