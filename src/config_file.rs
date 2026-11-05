@@ -11,6 +11,7 @@ pub struct RemoteEndpoint {
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub struct ConfigFile {
     pub remote_endpoints: Vec<RemoteEndpoint>,
+    pub ws_server_address: String,
 }
 
 pub async fn read_config() -> Result<ConfigFile, String> {

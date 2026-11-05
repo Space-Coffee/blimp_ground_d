@@ -132,7 +132,7 @@ async fn main() {
     }
 
     tokio::spawn(async move {
-        let mut ws_server = BlimpGroundWebsocketServer::new("127.0.0.1:8765");
+        let mut ws_server = BlimpGroundWebsocketServer::new(&config.ws_server_address);
         ws_server.bind().await.expect("Failed to bind WS server");
         ws_server
             .run(handle_ground_ws_connection(ground_channels))
